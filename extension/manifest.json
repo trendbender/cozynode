@@ -3,7 +3,7 @@
   "name": "__MSG_extName__",
   "short_name": "CozyNode",
   "description": "__MSG_extDescription__",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "default_locale": "en",
   "icons": {
     "16": "icons/icon16.png",
@@ -33,5 +33,8 @@
   "host_permissions": [
     "<all_urls>"
   ],
-  "minimum_chrome_version": "116"
+  "minimum_chrome_version": "116",
+  "optional_permissions": [
+    "history"
+  ]
 }

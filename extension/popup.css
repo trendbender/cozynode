@@ -149,6 +149,10 @@ button { font: inherit; cursor: pointer; }
   font-size: 12px;
 }
 #sites li button { border: 0; background: none; color: var(--muted); }
+#sites .nohist { display: flex; padding: 3px; border-radius: 6px; cursor: pointer; }
+#sites .nohist[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); }
+#historyNote, #historyNeed { margin: 0 2px 6px; }
+#historyNeed .link { display: inline; padding: 0; margin-left: 4px; }
 #addForm { display: flex; gap: 6px; }
 footer { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
 #exported { margin: 6px 0 0; }

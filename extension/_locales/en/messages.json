@@ -133,5 +133,20 @@
   },
   "feedbackUrl": {
     "message": "https://4queries.com/tools/cozynode/?utm_source=cozynode-extension&utm_medium=popup#feedback"
+  },
+  "noHistoryOff": {
+    "message": "Keep this site out of Chrome history"
+  },
+  "noHistoryOn": {
+    "message": "This site is removed from Chrome history. Click to keep it again"
+  },
+  "noHistoryNote": {
+    "message": "Sites with the clock icon are removed from Chrome history as soon as they open. Your sign-in and cookies stay."
+  },
+  "noHistoryNeed": {
+    "message": "CozyNode has no access to history, so the marked sites stay in it."
+  },
+  "grantHistory": {
+    "message": "Allow access"
   }
 }

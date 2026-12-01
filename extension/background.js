@@ -1,4 +1,4 @@
-import { buildProxyConfig, getState, proxyConflict, serverFor } from "./lib.js";
+import { buildProxyConfig, getState, proxyConflict, purgeHistory, serverFor, siteOfUrl } from "./lib.js";
 
 // Proxy auth: answer only challenges from our own proxies, and give up after
 // two attempts per request so a wrong password cannot loop forever.
@@ -68,5 +68,39 @@ chrome.storage.onChanged.addListener((changes, area) => {
   else if (changes.lastError) paint();
 });
 
-chrome.runtime.onStartup.addListener(apply);
-chrome.runtime.onInstalled.addListener(apply);
+// "Keep out of history": each visit to such a site is deleted as soon as Chrome
+// records it. chrome.history exists only after the user grants the optional
+// permission in the popup, so the listener is added when it appears.
+let historyListener = false;
+
+function listenHistory() {
+  if (historyListener || !chrome.history) return;
+  historyListener = true;
+  chrome.history.onVisited.addListener(async (item) => {
+    const { noHistory } = await getState();
+    if (siteOfUrl(item.url, noHistory)) await chrome.history.deleteUrl({ url: item.url });
+  });
+}
+
+// Also sweeps what was recorded while the extension was off or on another device.
+async function sweepHistory() {
+  listenHistory();
+  const { noHistory } = await getState();
+  await purgeHistory(noHistory);
+}
+
+listenHistory();
+chrome.permissions.onAdded.addListener(sweepHistory);
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.noHistory) sweepHistory();
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  apply();
+  sweepHistory();
+});
+chrome.runtime.onInstalled.addListener(() => {
+  apply();
+  sweepHistory();
+});

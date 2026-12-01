@@ -133,5 +133,20 @@
   },
   "feedbackUrl": {
     "message": "https://4queries.com/tools/cozynode/?utm_source=cozynode-extension&utm_medium=popup#feedback"
+  },
+  "noHistoryOff": {
+    "message": "Не сохранять этот сайт в истории Chrome"
+  },
+  "noHistoryOn": {
+    "message": "Сайт удаляется из истории Chrome. Нажмите, чтобы снова сохранять"
+  },
+  "noHistoryNote": {
+    "message": "Сайты со значком часов удаляются из истории Chrome сразу после открытия. Вход на сайт и cookies остаются."
+  },
+  "noHistoryNeed": {
+    "message": "У CozyNode нет доступа к истории, поэтому отмеченные сайты остаются в ней."
+  },
+  "grantHistory": {
+    "message": "Разрешить доступ"
   }
 }

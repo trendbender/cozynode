@@ -1,4 +1,4 @@
-import { CHECK_URL, DIRECT, addServer, decryptText, encryptText, exportSettings, getState, importSettings, isEncrypted, normalizeSite, parseLink, parseSettings, proxyConflict, removeServer, serverId } from "./lib.js";
+import { CHECK_URL, DIRECT, HISTORY_PERMISSION, addServer, decryptText, encryptText, exportSettings, getState, importSettings, isEncrypted, normalizeSite, parseLink, parseSettings, proxyConflict, purgeHistory, removeServer, serverId } from "./lib.js";
 
 const $ = (id) => document.getElementById(id);
 const t = (key, sub) => chrome.i18n.getMessage(key, sub) || key;
@@ -10,6 +10,9 @@ $("help").title = t("guide");
 
 let currentSite = "";
 let adding = false; // setup screen opened from "Add server" while servers exist
+
+// Clock with a slash: "this site is not kept in history".
+const NO_HISTORY_ICON = `<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="5.8"/><path d="M8 4.8V8l2 1.3"/><path d="M2.5 13.5l11-11"/></svg>`;
 
 async function render() {
   const state = await getState();
@@ -63,24 +66,60 @@ async function render() {
     for (const [value, label] of options) pick.append(new Option(label, value));
     pick.value = options.some(([v]) => v === state.siteServer[s]) ? state.siteServer[s] : "";
     pick.onchange = () => saveRoute(s, pick.value);
+    const off = state.noHistory.includes(s);
+    const h = document.createElement("button");
+    h.className = "nohist";
+    h.innerHTML = NO_HISTORY_ICON;
+    h.setAttribute("aria-pressed", String(off));
+    h.title = t(off ? "noHistoryOn" : "noHistoryOff");
+    h.setAttribute("aria-label", h.title);
+    h.onclick = () => setNoHistory(s, !off);
     const x = document.createElement("button");
     x.textContent = "×";
     x.title = t("remove");
     x.onclick = () => saveSites(state.sites.filter((v) => v !== s));
-    li.append(name, pick, x);
+    li.append(name, pick, h, x);
     ul.append(li);
   }
+  const hidden = state.noHistory.length > 0;
+  const granted = hidden && (await chrome.permissions.contains(HISTORY_PERMISSION));
+  $("historyNote").hidden = !granted;
+  $("historyNeed").hidden = !hidden || granted;
   const btn = $("addCurrent");
   btn.hidden = !currentSite || state.sites.includes(currentSite);
   btn.textContent = t("addCurrent", currentSite);
 }
 
 async function saveSites(sites) {
-  const { siteServer } = await getState();
+  const { siteServer, noHistory } = await getState();
   const routes = Object.fromEntries(Object.entries(siteServer).filter(([k]) => sites.includes(k)));
-  await chrome.storage.local.set({ sites: [...new Set(sites)].sort(), siteServer: routes });
+  const kept = noHistory.filter((s) => sites.includes(s));
+  await chrome.storage.local.set({ sites: [...new Set(sites)].sort(), siteServer: routes, noHistory: kept });
+  if (!kept.length && noHistory.length) await dropHistoryPermission();
   render();
 }
+
+// Give the permission back once no site needs it.
+const dropHistoryPermission = () => chrome.permissions.remove(HISTORY_PERMISSION).catch(() => false);
+
+// Turning it on asks Chrome for the optional "history" permission (it needs
+// the click itself, so the request comes first) and clears the site's old entries.
+async function setNoHistory(site, on) {
+  if (on && !(await chrome.permissions.request(HISTORY_PERMISSION))) return render();
+  const { noHistory } = await getState();
+  const next = on ? [...new Set([...noHistory, site])].sort() : noHistory.filter((s) => s !== site);
+  await chrome.storage.local.set({ noHistory: next });
+  if (on) await purgeHistory([site]);
+  if (!next.length) await dropHistoryPermission();
+  render();
+}
+
+$("grantHistory").onclick = async () => {
+  if (!(await chrome.permissions.request(HISTORY_PERMISSION))) return;
+  const { noHistory } = await getState();
+  await purgeHistory(noHistory);
+  render();
+};
 
 async function saveRoute(site, id) {
   const { siteServer } = await getState();

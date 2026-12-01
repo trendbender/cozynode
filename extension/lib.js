@@ -12,6 +12,7 @@ export const DEFAULTS = {
   mode: "all", // "all" | "sites"
   sites: [],
   siteServer: {}, // {"example.com": serverId | DIRECT}; a missing entry means the active server
+  noHistory: [], // listed sites whose visits are removed from Chrome history (optional "history" permission)
   lastError: "",
 };
 
@@ -45,6 +46,36 @@ export function normalizeSite(input) {
   }
   s = s.replace(/^\*\./, "").replace(/^www\./, "").replace(/\/.*$/, "").replace(/:\d+$/, "");
   return /^[a-z0-9.-]+\.[a-z0-9-]{2,}$/.test(s) ? s : "";
+}
+
+// Optional permission behind "keep this site out of history"; requested only from the popup.
+export const HISTORY_PERMISSION = { permissions: ["history"] };
+
+// The listed site a URL belongs to (the site itself or any subdomain), or "".
+export function siteOfUrl(url, sites) {
+  let host;
+  try {
+    host = new URL(url).hostname.toLowerCase().replace(/\.$/, "");
+  } catch {
+    return "";
+  }
+  return sites.find((s) => host === s || host.endsWith("." + s)) || "";
+}
+
+// Removes every history entry of the given sites; returns how many URLs went away.
+// Without the "history" permission chrome.history is missing and nothing happens.
+export async function purgeHistory(sites) {
+  if (!chrome.history || !sites.length) return 0;
+  let removed = 0;
+  for (const site of sites) {
+    const items = await chrome.history.search({ text: site, startTime: 0, maxResults: 0 });
+    for (const item of items) {
+      if (!siteOfUrl(item.url, [site])) continue;
+      await chrome.history.deleteUrl({ url: item.url });
+      removed++;
+    }
+  }
+  return removed;
 }
 
 function proxyHost(server) {
@@ -185,7 +216,7 @@ export async function decryptText(raw, password) {
 }
 
 // Settings moved between browsers as JSON text (encrypted by the popup); it holds the passwords.
-const EXPORT_KEYS = ["servers", "activeId", "mode", "sites", "siteServer"];
+const EXPORT_KEYS = ["servers", "activeId", "mode", "sites", "siteServer", "noHistory"];
 
 export async function exportSettings() {
   const state = await getState();
@@ -208,7 +239,8 @@ export function parseSettings(raw) {
   if (!servers.length) return null;
   const sites = (Array.isArray(d.sites) ? d.sites : []).map(normalizeSite).filter(Boolean);
   const siteServer = d.siteServer && typeof d.siteServer === "object" ? d.siteServer : {};
-  return { servers, activeId: d.activeId, mode: d.mode === "sites" ? "sites" : "all", sites, siteServer };
+  const noHistory = (Array.isArray(d.noHistory) ? d.noHistory : []).map(normalizeSite).filter((s) => s && sites.includes(s));
+  return { servers, activeId: d.activeId, mode: d.mode === "sites" ? "sites" : "all", sites, siteServer, noHistory };
 }
 
 // Adds imported servers and sites to what is already here.
@@ -225,6 +257,7 @@ export async function importSettings(data) {
     mode: data.mode,
     sites: [...new Set([...state.sites, ...data.sites])].sort(),
     siteServer: { ...state.siteServer, ...routes },
+    noHistory: [...new Set([...state.noHistory, ...data.noHistory])].sort(),
     enabled: true,
     lastError: "",
   });

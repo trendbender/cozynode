@@ -146,6 +146,16 @@ Example: German server for everything, one Russian site through a server in Mosc
 
 A more specific entry wins: with `example.com` on one server and `api.example.com` on another, `api.example.com` uses its own server.
 
+### Keep a site out of history
+
+The clock icon next to a site in the list keeps that site out of Chrome history. The first click asks Chrome for access to history; CozyNode asks for it only at this moment and only from people who turn the option on. After that:
+
+- CozyNode removes the site's old history entries, including subdomains.
+- Each new visit is deleted right after Chrome records it, also when Chrome history syncs to your other devices.
+- Your sign-in, cookies and saved passwords stay, so you remain signed in. To leave no trace at all, use an Incognito window instead.
+
+When no site is marked any more, CozyNode gives the history access back to Chrome.
+
 ### Move settings to another browser
 
 **Export** asks for a password (8+ characters) and copies all servers, sites and their servers to the clipboard, encrypted with that password (AES-GCM, key from PBKDF2-SHA256). In the other browser open CozyNode, press **+ Add server** (or use the first screen), paste the text, enter the same password and press **Connect**: the servers and sites are added to the ones already there. Without the password the text is unreadable; send the password by a different channel than the text.
