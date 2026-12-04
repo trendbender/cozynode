@@ -10,6 +10,8 @@ Your own VPS as a private proxy for Chrome. One command on the server, one link 
 
 **Step-by-step guide with screenshots, iPhone and Android:** [English](docs/guide.md) · [Русский](docs/guide.ru.md)
 
+**Eight real use cases with short videos:** [the story on Medium](https://medium.com/@4queries/my-vps-my-chrome-proxy-meet-cozynode-a11cc6e9b0b7) · [CozyNode in 14 slides (PDF)](https://4queries.com/tools/cozynode/cozynode-overview.pdf)
+
 ```
 VPS (any Linux, amd64/arm64)                Chrome
 ┌──────────────────────────────┐            ┌────────────────────────┐
